@@ -115,40 +115,73 @@ export function usePresentation({
    * 2. If 0 frames, inform user and cancel
    * 3. Capture current viewport
    * 4. Focus initial slide (or slide 0) and activate presentation state
+   * 5. Enter fullscreen if requested
    */
-  const startPresentation = useCallback((initialSlideId?: string) => {
-    if (!adapter) return;
+  const startPresentation = useCallback(
+    (
+      target?:
+        | string
+        | {
+            slideId?: string;
+            fullscreen?: boolean;
+            containerElement?: HTMLElement | null;
+          },
+      fullscreenOption?: boolean
+    ) => {
+      if (!adapter) return;
 
-    const elements = adapter.getElements();
-    const discoveredSlides = getPresentationFrames(elements, customSlideOrder);
+      const slideId = typeof target === "string" ? target : target?.slideId;
+      const shouldFullscreen =
+        typeof target === "object" && target?.fullscreen !== undefined
+          ? Boolean(target.fullscreen)
+          : fullscreenOption !== undefined
+          ? Boolean(fullscreenOption)
+          : true;
+      const containerEl =
+        typeof target === "object" ? target?.containerElement : null;
 
-    if (discoveredSlides.length === 0) {
-      onEmptyPresentation?.(
-        "Create at least one frame before starting a presentation."
-      );
-      return;
-    }
+      const elements = adapter.getElements();
+      const discoveredSlides = getPresentationFrames(elements, customSlideOrder);
 
-    // Save current viewport
-    const appState = adapter.getAppState();
-    savedViewportRef.current = captureViewport(appState);
-
-    setSlides(discoveredSlides);
-    let startIndex = 0;
-    if (initialSlideId) {
-      const foundIdx = discoveredSlides.findIndex(
-        (s) => s.frameId === initialSlideId
-      );
-      if (foundIdx !== -1) {
-        startIndex = foundIdx;
+      if (discoveredSlides.length === 0) {
+        onEmptyPresentation?.(
+          "Create at least one frame before starting a presentation."
+        );
+        return;
       }
-    }
-    setCurrentSlideIndex(startIndex);
-    setIsPresenting(true);
 
-    // Initial transition to starting slide
-    adapter.focusFrame(discoveredSlides[startIndex].frameId, false);
-  }, [adapter, customSlideOrder, onEmptyPresentation]);
+      // Enter fullscreen if requested and document is available
+      if (shouldFullscreen && typeof document !== "undefined") {
+        const targetElement = containerEl || document.documentElement;
+        if (!document.fullscreenElement && targetElement?.requestFullscreen) {
+          targetElement.requestFullscreen?.().catch((err) => {
+            console.warn("Fullscreen request error:", err);
+          });
+        }
+      }
+
+      // Save current viewport
+      const appState = adapter.getAppState();
+      savedViewportRef.current = captureViewport(appState);
+
+      setSlides(discoveredSlides);
+      let startIndex = 0;
+      if (slideId) {
+        const foundIdx = discoveredSlides.findIndex(
+          (s) => s.frameId === slideId
+        );
+        if (foundIdx !== -1) {
+          startIndex = foundIdx;
+        }
+      }
+      setCurrentSlideIndex(startIndex);
+      setIsPresenting(true);
+
+      // Initial transition to starting slide
+      adapter.focusFrame(discoveredSlides[startIndex].frameId, false);
+    },
+    [adapter, customSlideOrder, onEmptyPresentation]
+  );
 
   /**
    * Toggle fullscreen standard browser API
@@ -185,6 +218,29 @@ export function usePresentation({
     };
   }, []);
 
+  // Re-focus current slide when viewport size or fullscreen state changes
+  useEffect(() => {
+    if (!isPresenting || !adapter || slides.length === 0) return;
+
+    const handleViewportChange = () => {
+      // Short delay for browser and canvas layout to settle in fullscreen/resized window
+      setTimeout(() => {
+        const slide = slides[currentSlideIndex];
+        if (slide) {
+          adapter.focusFrame(slide.frameId, false);
+        }
+      }, 60);
+    };
+
+    window.addEventListener("resize", handleViewportChange);
+    document.addEventListener("fullscreenchange", handleViewportChange);
+
+    return () => {
+      window.removeEventListener("resize", handleViewportChange);
+      document.removeEventListener("fullscreenchange", handleViewportChange);
+    };
+  }, [isPresenting, adapter, slides, currentSlideIndex]);
+
   // Attach keyboard shortcuts
   usePresentationKeyboard({
     isPresenting,
@@ -193,6 +249,7 @@ export function usePresentation({
     onFirst: firstSlide,
     onLast: lastSlide,
     onExit: exitPresentation,
+    onToggleFullscreen: () => toggleFullscreen(),
   });
 
   // Attach touch gestures

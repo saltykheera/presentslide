@@ -545,9 +545,38 @@ export function ExcalidrawEditor() {
     onEmptyPresentation: handleEmptyPresentation,
   });
 
+  const handleStartPresentation = useCallback(
+    async (arg?: string | { slideId?: string; fullscreen?: boolean }) => {
+      const slideId =
+        typeof arg === "string" ? arg : arg?.slideId || activeSlideId || undefined;
+      const shouldFullscreen =
+        typeof arg === "object" && arg?.fullscreen !== undefined
+          ? Boolean(arg.fullscreen)
+          : true;
+
+      if (shouldFullscreen && containerRef.current) {
+        try {
+          if (!document.fullscreenElement) {
+            await containerRef.current.requestFullscreen();
+          }
+        } catch (err) {
+          console.warn("Fullscreen request error:", err);
+        }
+      }
+
+      startPresentation({
+        slideId,
+        fullscreen: shouldFullscreen,
+        containerElement: containerRef.current,
+      });
+    },
+    [startPresentation, activeSlideId]
+  );
+
   // Global keyboard shortcuts:
   // - Ctrl+N or Cmd+N: New Slide
-  // - Ctrl+P or Cmd+P or Alt+P: Toggle/Start Presentation preview
+  // - F5 / Shift+F5: Full Screen Presentation (F5: from start, Shift+F5: from current)
+  // - Ctrl+P or Cmd+P or Alt+P: Toggle/Start presentation (defaults to full screen)
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -569,20 +598,44 @@ export function ExcalidrawEditor() {
         return;
       }
 
-      // Ctrl+P / Cmd+P or Alt+P -> Toggle/Start presentation preview
-      if ((isModifier && e.key.toLowerCase() === "p") || (e.altKey && e.key.toLowerCase() === "p")) {
+      // F5 -> Start Full Screen Presentation
+      if (e.key === "F5") {
+        e.preventDefault();
+        if (!isPresenting) {
+          handleStartPresentation({
+            slideId: e.shiftKey ? activeSlideId || undefined : undefined,
+            fullscreen: true,
+          });
+        }
+        return;
+      }
+
+      // Ctrl+P / Cmd+P or Alt+P -> Toggle/Start presentation (defaults to full screen)
+      if (
+        (isModifier && e.key.toLowerCase() === "p") ||
+        (e.altKey && e.key.toLowerCase() === "p")
+      ) {
         e.preventDefault();
         if (isPresenting) {
           exitPresentation();
         } else {
-          startPresentation();
+          handleStartPresentation({
+            slideId: activeSlideId || undefined,
+            fullscreen: true,
+          });
         }
       }
     };
 
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [handleAdd16x9Slide, isPresenting, startPresentation, exitPresentation]);
+  }, [
+    handleAdd16x9Slide,
+    isPresenting,
+    handleStartPresentation,
+    exitPresentation,
+    activeSlideId,
+  ]);
 
   // Ensure frame outlines and names are restored if presentation exits
   useEffect(() => {
@@ -638,7 +691,7 @@ export function ExcalidrawEditor() {
           onAdd16x9Slide={handleAdd16x9Slide}
           onExportProject={handleExportProject}
           onImportProject={handleImportProject}
-          onStartPresentation={startPresentation}
+          onStartPresentation={handleStartPresentation}
         />
       )}
 

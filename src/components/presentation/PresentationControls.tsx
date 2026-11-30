@@ -109,7 +109,7 @@ export function PresentationControls({
         <button
           type="button"
           onClick={onToggleFullscreen}
-          title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+          title={isFullscreen ? "Exit Fullscreen (F)" : "Fullscreen (F)"}
           aria-label={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
           className="p-1 rounded-full hover:bg-white/20 transition-colors focus:outline-none"
         >

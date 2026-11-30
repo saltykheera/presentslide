@@ -6,6 +6,7 @@ import {
   Search,
   Plus,
   Play,
+  Maximize,
   ChevronDown,
   ChevronRight,
   Monitor,
@@ -33,7 +34,7 @@ interface SlideNavigatorProps {
   onAdd16x9Slide: () => void;
   onExportProject?: () => void;
   onImportProject?: (file: File) => void;
-  onStartPresentation?: (slideId?: string) => void;
+  onStartPresentation?: (options?: { slideId?: string; fullscreen?: boolean }) => void;
 }
 
 // Relative time formatting helper (e.g. "Just now", "2m ago", "1h ago", "26 Oct")
@@ -224,13 +225,21 @@ export function SlideNavigator({
         {onStartPresentation && (
           <button
             type="button"
-            onClick={() => onStartPresentation(activeSlideId || undefined)}
+            onClick={() =>
+              onStartPresentation({
+                slideId: activeSlideId || undefined,
+                fullscreen: true,
+              })
+            }
             disabled={slides.length === 0}
-            title="Start presentation (Ctrl+P / ⌘P / Alt+P)"
-            aria-label="Start presentation"
+            title="Start presentation in full screen (F5 / ⌘P)"
+            aria-label="Start presentation in full screen"
             className="group w-8 h-8 rounded-[8px] flex items-center justify-center text-[#6b7280] hover:text-[#6965db] hover:bg-[#f3f4f6] disabled:opacity-40 transition-colors"
           >
-            <Play className="w-[15px] h-[15px] fill-current ml-0.5" strokeWidth={1.6} />
+            <Play
+              className="w-[15px] h-[15px] fill-current ml-0.5"
+              strokeWidth={1.6}
+            />
           </button>
         )}
       </aside>
@@ -279,9 +288,26 @@ export function SlideNavigator({
           </div>
 
           <div className="flex items-center gap-1">
+            {onStartPresentation && (
+              <button
+                type="button"
+                onClick={() =>
+                  onStartPresentation({
+                    slideId: activeSlideId || undefined,
+                    fullscreen: true,
+                  })
+                }
+                disabled={slides.length === 0}
+                title="Present in full screen (F5 / ⌘P)"
+                aria-label="Present in full screen"
+                className="p-1.5 rounded-[6px] text-[#6b7280] hover:text-[#6965db] hover:bg-[#f3f4f6] disabled:opacity-40 transition-colors"
+              >
+                <Maximize className="w-4 h-4" />
+              </button>
+            )}
             <button
               type="button"
-              title="Keyboard shortcuts (Ctrl+N / Ctrl+P)"
+              title="Keyboard shortcuts (Ctrl+N / F5 / Ctrl+P)"
               aria-label="Keyboard shortcuts"
               className="p-1.5 rounded-[6px] text-[#6b7280] hover:text-[#111827] hover:bg-[#f3f4f6] transition-colors"
             >
@@ -331,14 +357,19 @@ export function SlideNavigator({
             <span className="text-white truncate">New slide</span>
           </button>
 
-          {/* Start Presentation / Play Button with border-radius 8px */}
+          {/* Start Presentation / Play Button (defaults to full screen) */}
           {onStartPresentation && (
             <button
               type="button"
-              onClick={() => onStartPresentation(activeSlideId || undefined)}
+              onClick={() =>
+                onStartPresentation({
+                  slideId: activeSlideId || undefined,
+                  fullscreen: true,
+                })
+              }
               disabled={slides.length === 0}
-              title="Start presentation (Ctrl+P / ⌘P / Alt+P)"
-              aria-label="Start presentation"
+              title="Start presentation in full screen (F5 / ⌘P)"
+              aria-label="Start presentation in full screen"
               className="eb-btn eb-btn-icon text-[#6965db] hover:text-[#5b57d1] hover:border-[#6965db] hover:bg-[#eeedfd] disabled:opacity-40 transition-colors shrink-0"
             >
               <Play className="w-4 h-4 fill-[#6965db] ml-0.5" />
@@ -373,23 +404,48 @@ export function SlideNavigator({
             </button>
 
             {isMoreMenuOpen && (
-              <div className="absolute right-0 top-full mt-1.5 w-48 rounded-[8px] bg-white border border-[var(--eb-border)] shadow-xl py-1 z-40 text-[13px] text-[#1b1b1f]">
+              <div className="absolute right-0 top-full mt-1.5 w-52 rounded-[8px] bg-white border border-[var(--eb-border)] shadow-xl py-1 z-40 text-[13px] text-[#1b1b1f]">
                 {onStartPresentation && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsMoreMenuOpen(false);
-                      onStartPresentation(activeSlideId || undefined);
-                    }}
-                    disabled={slides.length === 0}
-                    className="w-full flex items-center justify-between px-3 py-2 text-left hover:bg-[#f8f9fa] hover:text-[#6965db] transition-colors disabled:opacity-40"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Play className="w-4 h-4 fill-[#6965db] text-[#6965db] ml-0.5" />
-                      <span>Start presentation</span>
-                    </div>
-                    <span className="text-[11px] text-[#9ca3af]">⌘P</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMoreMenuOpen(false);
+                        onStartPresentation({
+                          slideId: activeSlideId || undefined,
+                          fullscreen: true,
+                        });
+                      }}
+                      disabled={slides.length === 0}
+                      className="w-full flex items-center justify-between px-3 py-2 text-left hover:bg-[#f8f9fa] hover:text-[#6965db] transition-colors disabled:opacity-40"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Play className="w-4 h-4 fill-[#6965db] text-[#6965db] ml-0.5" />
+                        <span>Start presentation</span>
+                      </div>
+                      <span className="text-[11px] text-[#9ca3af]">F5 / ⌘P</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMoreMenuOpen(false);
+                        onStartPresentation({
+                          slideId: activeSlideId || undefined,
+                          fullscreen: false,
+                        });
+                      }}
+                      disabled={slides.length === 0}
+                      className="w-full flex items-center justify-between px-3 py-2 text-left hover:bg-[#f8f9fa] hover:text-[#6965db] transition-colors disabled:opacity-40"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Monitor className="w-4 h-4 text-[#6b7280]" />
+                        <span>Windowed presentation</span>
+                      </div>
+                    </button>
+
+                    <div className="my-1 border-t border-[#f0f0f0]" />
+                  </>
                 )}
                 {onExportProject && (
                   <button
@@ -524,9 +580,12 @@ export function SlideNavigator({
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              onStartPresentation(slide.frameId);
+                              onStartPresentation({
+                                slideId: slide.frameId,
+                                fullscreen: true,
+                              });
                             }}
-                            title="Present from this slide"
+                            title="Present from this slide (Full Screen)"
                             aria-label="Present from this slide"
                             className="p-1 rounded-[4px] text-[#9ca3af] hover:text-[#6965db] hover:bg-[#eeedfd] transition-colors"
                           >

@@ -9,6 +9,7 @@ interface UsePresentationKeyboardOptions {
   onFirst: () => void;
   onLast: () => void;
   onExit: () => void;
+  onToggleFullscreen?: () => void;
 }
 
 /**
@@ -22,6 +23,7 @@ export function usePresentationKeyboard({
   onFirst,
   onLast,
   onExit,
+  onToggleFullscreen,
 }: UsePresentationKeyboardOptions) {
   useEffect(() => {
     if (!isPresenting) return;
@@ -72,6 +74,14 @@ export function usePresentationKeyboard({
           break;
         }
 
+        // TOGGLE FULLSCREEN key (f or F)
+        case "f":
+        case "F": {
+          event.preventDefault();
+          onToggleFullscreen?.();
+          break;
+        }
+
         // EXIT presentation
         case "Escape": {
           event.preventDefault();
@@ -85,6 +95,6 @@ export function usePresentationKeyboard({
     return () => {
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
     };
-  }, [isPresenting, onNext, onPrevious, onFirst, onLast, onExit]);
+  }, [isPresenting, onNext, onPrevious, onFirst, onLast, onExit, onToggleFullscreen]);
 }
 

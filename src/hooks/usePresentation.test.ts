@@ -121,4 +121,48 @@ describe("usePresentation hook tests", () => {
     expect(result.current.currentSlideIndex).toBe(1);
     expect(mockAdapter.focusFrame).toHaveBeenCalledWith("F2", false);
   });
+
+  it("supports starting presentation with options object", () => {
+    const elements = [createMockFrame("F1", 0, 0), createMockFrame("F2", 1000, 0)];
+    const mockAdapter: PresentationExcalidrawAdapter = {
+      getElements: () => elements,
+      getAppState: () => ({ scrollX: 0, scrollY: 0, zoom: { value: 1 as unknown as AppState["zoom"]["value"] } } as AppState),
+      focusFrame: vi.fn(),
+      restoreViewport: vi.fn(),
+    };
+
+    const { result } = renderHook(() => usePresentation({ adapter: mockAdapter }));
+
+    act(() => {
+      result.current.startPresentation({ slideId: "F2", fullscreen: false });
+    });
+
+    expect(result.current.isPresenting).toBe(true);
+    expect(result.current.currentSlideIndex).toBe(1);
+    expect(mockAdapter.focusFrame).toHaveBeenCalledWith("F2", false);
+  });
+
+  it("defaults to full screen presentation mode", () => {
+    const elements = [createMockFrame("F1", 0, 0)];
+    const mockAdapter: PresentationExcalidrawAdapter = {
+      getElements: () => elements,
+      getAppState: () => ({ scrollX: 0, scrollY: 0, zoom: { value: 1 as unknown as AppState["zoom"]["value"] } } as AppState),
+      focusFrame: vi.fn(),
+      restoreViewport: vi.fn(),
+    };
+
+    const requestFullscreenMock = vi.fn().mockResolvedValue(undefined);
+    const mockContainer = {
+      requestFullscreen: requestFullscreenMock,
+    } as unknown as HTMLElement;
+
+    const { result } = renderHook(() => usePresentation({ adapter: mockAdapter }));
+
+    act(() => {
+      result.current.startPresentation({ containerElement: mockContainer });
+    });
+
+    expect(result.current.isPresenting).toBe(true);
+    expect(requestFullscreenMock).toHaveBeenCalled();
+  });
 });
